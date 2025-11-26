@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ghost Trader Pro V3 - Dashboard</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: #ffffff;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            color: #a0aec0;
+            font-size: 1.1em;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #e2e8f0;
+        }
+
+        .badge {
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+
+        .badge-paper {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+
+        .badge-real {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+
+        .badge-active {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+        }
+
+        .badge-inactive {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+        }
+
+        .stat {
+            margin: 15px 0;
+        }
+
+        .stat-label {
+            color: #a0aec0;
+            font-size: 0.9em;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .positive {
+            color: #48bb78 !important;
+            -webkit-text-fill-color: #48bb78 !important;
+        }
+
+        .negative {
+            color: #f56565 !important;
+            -webkit-text-fill-color: #f56565 !important;
+        }
+
+        button {
+            padding: 12px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: scale(1.05);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+            color: #1a202c;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+            color: #1a202c;
+        }
+
+        .btn-secondary {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        input,
+        select {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            color: white;
+            font-size: 1em;
+        }
+
+        input::placeholder {
+            color: #a0aec0;
+        }
+
+        .wallet-address {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 10px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9em;
+            word-break: break-all;
+            margin: 10px 0;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .trades-list {
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .trade-item {
+            background: rgba(255, 255, 255, 0.03);
+            padding: 15px;
+            margin: 10px 0;
+            border-radius: 10px;
+            border-left: 4px solid;
+        }
+
+        .trade-buy {
+            border-left-color: #48bb78;
+        }
+
+        .trade-sell {
+            border-left-color: #f56565;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(5px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            padding: 40px;
+            border-radius: 20px;
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-active {
+            background: #48bb78;
+        }
+
+        .status-inactive {
+            background: #f56565;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+            margin-top: 20px;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(102, 126, 234, 0.5);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(102, 126, 234, 0.8);
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🤖 Ghost Trader Pro V4 (Dual-AI)</h1>
+            <p class="subtitle">AI-Powered Cryptocurrency Trading Bot</p>
+        </header>
+
+        <!-- Status Cards -->
+        <div class="grid">
+            <!-- Mode & Status -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Trading Mode</span>
+                    <span class="badge badge-paper" id="modeBadge">PAPER</span>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Status</div>
+                    <div class="stat-value">
+                        <span class="status-indicator status-inactive" id="statusIndicator"></span>
+                        <span id="statusText">Stopped</span>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="toggleMode()">Switch to REAL</button>
+                <button class="btn-success" onclick="showStartModal()">Start Trading</button>
+                <button class="btn-danger" onclick="stopTrading()">Stop Trading</button>
+            </div>
+
+            <!-- Balance -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Trading Balance</span>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Current Balance</div>
+                    <div class="stat-value" id="balance">$0.00</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Total PnL</div>
+                    <div class="stat-value positive" id="pnl">$0.00 (0.00%)</div>
+                </div>
+            </div>
+
+            <!-- Wallet -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Wallet</span>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Deposit Address (USDC)</div>
+                    <div class="wallet-address" id="walletAddress">Loading...</div>
+                </div>
+                <button class="btn-secondary" onclick="copyAddress()">📋 Copy Address</button>
+                <button class="btn-primary" onclick="showDepositModal()">💰 Deposit</button>
+                <button class="btn-danger" onclick="showWithdrawModal()">💸 Withdraw</button>
+            </div>
+        </div>
+
+        <!-- Performance & Trades -->
+        <div class="grid">
+            <!-- Performance -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">Performance</span>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Total Trades</div>
+                    <div class="stat-value" id="totalTrades">0</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Win Rate</div>
+                    <div class="stat-value" id="winRate">0%</div>
+                </div>
+                <div class="stat">
+                    <div class="stat-label">Open Positions</div>
+                    <div class="stat-value" id="openPositions">0</div>
+                </div>
+            </div>
+
+            <!-- AI Thinking Card -->
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title">AI Thinking</span>
+                </div>
+                <div class="stat" style="margin: 10px 0;">
+                    <div class="stat-label">Phi Probability</div>
+                    <div class="stat-value" id="phiProb">-</div>
+                </div>
+                <div class="stat" style="margin: 10px 0;">
+                    <div class="stat-label">Confidence</div>
+                    <div class="stat-value" id="confidence">-</div>
+                </div>
+                <div class="stat" style="margin: 10px 0;">
+                    <div class="stat-label">Reasoning</div>
+                    <div class="stat-value" id="reasoning" style="font-size:0.9em; color:#a0aec0;">-</div>
+                </div>
+            </div>
+
+            <!-- Recent Trades -->
+            <div class="card" style="grid-column: span 2;">
+                <div class="card-header">
+                    <span class="card-title">Recent Trades</span>
+                </div>
+                <div class="trades-list" id="tradesList">
+                    <p style="text-align: center; color: #a0aec0; padding: 40px;">No trades yet</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chart -->
+        <div class="card">
+            <div class="card-header">
+                <span class="card-title">Balance History</span>
+            </div>
+            <div class="chart-container">
+                <canvas id="balanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <!-- Start Trading Modal -->
+    <div class="modal" id="startModal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 20px;">Start Trading</h2>
+            <label>Starting Balance (USD)</label>
+            <input type="number" id="startBalance" value="10000" min="1">
+
+            <label>Trading Symbol</label>
+            <select id="startSymbol">
+                <option value="solana">Solana (SOL)</option>
+                <option value="bitcoin">Bitcoin (BTC)</option>
+                <option value="ethereum">Ethereum (ETH)</option>
+            </select>
+
+            <label>Trading Interval</label>
+            <select id="startInterval">
+                <option value="60">1 minute (Fast)</option>
+                <option value="300">5 minutes (Normal)</option>
+                <option value="900">15 minutes (Slow)</option>
+                <option value="3600">1 hour (Very Slow)</option>
+            </select>
+
+            <label>
+                <input type="checkbox" id="startMock"> Use mock data (for testing)
+            </label>
+
+            <div style="margin-top: 20px;">
+                <button class="btn-success" onclick="startTrading()">Start</button>
+                <button class="btn-secondary" onclick="closeModal('startModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deposit Modal -->
+    <div class="modal" id="depositModal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 20px;">Transfer to Trading Balance</h2>
+            <p style="color: #a0aec0; margin-bottom: 20px;">
+                Transfer USDC from your wallet to trading balance
+            </p>
+            <label>Amount (USDC)</label>
+            <input type="number" id="depositAmount" placeholder="0.00" min="0" step="0.01">
+
+            <div style="margin-top: 20px;">
+                <button class="btn-success" onclick="deposit()">Transfer</button>
+                <button class="btn-secondary" onclick="closeModal('depositModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Withdraw Modal -->
+    <div class="modal" id="withdrawModal">
+        <div class="modal-content">
+            <h2 style="margin-bottom: 20px;">Withdraw USDC</h2>
+            <label>Amount (USDC)</label>
+            <input type="number" id="withdrawAmount" placeholder="0.00" min="0" step="0.01">
+
+            <label>Destination Address (Solana)</label>
+            <input type="text" id="withdrawAddress" placeholder="Solana wallet address">
+
+            <div style="margin-top: 20px;">
+                <button class="btn-danger" onclick="withdraw()">Withdraw</button>
+                <button class="btn-secondary" onclick="closeModal('withdrawModal')">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // WebSocket connection
+        const socket = io();
+
+        // Chart
+        let balanceChart;
+        let balanceHistory = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function () {
+            initChart();
+            loadStatus();
+            loadWalletAddress();
+            loadTrades();
+
+            // Auto-refresh every 5 seconds
+            setInterval(loadStatus, 5000);
+            setInterval(loadTrades, 10000);
+        });
+
+        // Socket events
+        socket.on('trade_update', function (data) {
+            console.log('Trade update:', data);
+            loadStatus();
+            loadTrades();
+            // Update AI Thinking panel
+            if (data.phi_prob !== undefined) {
+                document.getElementById('phiProb').textContent = (data.phi_prob * 100).toFixed(2) + '%';
+            }
+            if (data.confidence !== undefined) {
+                document.getElementById('confidence').textContent = (data.confidence * 100).toFixed(2) + '%';
+            }
+            if (data.reasoning) {
+                document.getElementById('reasoning').textContent = data.reasoning;
+            }
+        });
+
+        socket.on('status_update', function (data) {
+            updateStatus(data);
+        });
+
+        // Initialize chart
+        function initChart() {
+            const ctx = document.getElementById('balanceChart').getContext('2d');
+            balanceChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Balance',
+                        data: [],
+                        borderColor: 'rgb(102, 126, 234)',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            ticks: { color: '#a0aec0' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        x: {
+                            ticks: { color: '#a0aec0' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Load status
+        async function loadStatus() {
+            try {
+                const response = await fetch('/api/status');
+                const data = await response.json();
+                updateStatus(data);
+            } catch (error) {
+                console.error('Error loading status:', error);
+            }
+        }
+
+        // Update status
+        function updateStatus(data) {
+            if (!data.initialized) return;
+
+            // Mode
+            document.getElementById('modeBadge').textContent = data.mode;
+            document.getElementById('modeBadge').className = `badge badge-${data.mode.toLowerCase()}`;
+
+            // Status
+            const isActive = data.trading_active;
+            document.getElementById('statusIndicator').className = `status-indicator ${isActive ? 'status-active' : 'status-inactive'}`;
+            document.getElementById('statusText').textContent = isActive ? 'Active' : 'Stopped';
+
+            // Balance
+            document.getElementById('balance').textContent = `$${data.balance.toFixed(2)}`;
+
+            // PnL
+            const pnl = data.total_pnl;
+            const pnlPercent = data.total_pnl_percent;
+            const pnlClass = pnl >= 0 ? 'positive' : 'negative';
+            document.getElementById('pnl').className = `stat-value ${pnlClass}`;
+            document.getElementById('pnl').textContent = `$${pnl >= 0 ? '+' : ''}${pnl.toFixed(2)} (${pnlPercent >= 0 ? '+' : ''}${pnlPercent.toFixed(2)}%)`;
+
+            // Performance
+            document.getElementById('totalTrades').textContent = data.total_trades;
+            document.getElementById('winRate').textContent = `${(data.learning.win_rate * 100).toFixed(1)}%`;
+            document.getElementById('openPositions').textContent = data.open_positions;
+
+            // Update chart
+            updateChart(data.balance);
+        }
+
+        // Update chart
+        function updateChart(balance) {
+            const now = new Date().toLocaleTimeString();
+            balanceHistory.push({ time: now, balance: balance });
+
+            // Keep last 20 points
+            if (balanceHistory.length > 20) {
+                balanceHistory.shift();
+            }
+
+            balanceChart.data.labels = balanceHistory.map(h => h.time);
+            balanceChart.data.datasets[0].data = balanceHistory.map(h => h.balance);
+            balanceChart.update();
+        }
+
+        // Load wallet address
+        async function loadWalletAddress() {
+            try {
+                const response = await fetch('/api/wallet/address');
+                const data = await response.json();
+                document.getElementById('walletAddress').textContent = data.address || 'Not available';
+            } catch (error) {
+                console.error('Error loading wallet address:', error);
+            }
+        }
+
+        // Load trades
+        async function loadTrades() {
+            try {
+                const response = await fetch('/api/trades');
+                const trades = await response.json();
+
+                const tradesList = document.getElementById('tradesList');
+
+                if (trades.length === 0) {
+                    tradesList.innerHTML = '<p style="text-align: center; color: #a0aec0; padding: 40px;">No trades yet</p>';
+                    return;
+                }
+
+                tradesList.innerHTML = trades.reverse().slice(0, 10).map(trade => `
+                    <div class="trade-item trade-${trade.action}">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 5px;">
+                            <strong>${trade.action.toUpperCase()} ${trade.symbol}</strong>
+                            <span>${trade.pnl ? (trade.pnl >= 0 ? '+' : '') + '$' + trade.pnl.toFixed(2) : ''}</span>
+                        </div>
+                        <div style="font-size: 0.9em; color: #a0aec0;">
+                            ${trade.action === 'buy' ? 'Entry' : 'Exit'}: $${(trade.entry_price || trade.exit_price).toFixed(2)} | 
+                            ${trade.leverage}x leverage | 
+                            ${new Date(trade.timestamp).toLocaleString()}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Error loading trades:', error);
+            }
+        }
+
+        // Toggle mode
+        async function toggleMode() {
+            const currentMode = document.getElementById('modeBadge').textContent;
+            const newMode = currentMode === 'PAPER' ? 'REAL' : 'PAPER';
+
+            if (newMode === 'REAL') {
+                if (!confirm('⚠️ Switch to REAL trading mode? This will use real cryptocurrency!')) {
+                    return;
+                }
+            }
+
+            try {
+                const response = await fetch('/api/mode', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ mode: newMode })
+                });
+                const data = await response.json();
+                alert(data.message);
+                loadStatus();
+            } catch (error) {
+                alert('Error switching mode: ' + error.message);
+            }
+        }
+
+        // Start trading
+        async function startTrading() {
+            const config = {
+                balance: parseFloat(document.getElementById('startBalance').value),
+                mode: document.getElementById('modeBadge').textContent,
+                symbol: document.getElementById('startSymbol').value,
+                interval: parseInt(document.getElementById('startInterval').value),
+                mock_mode: document.getElementById('startMock').checked
+            };
+
+            try {
+                const response = await fetch('/api/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(config)
+                });
+                const data = await response.json();
+                alert(data.message);
+                closeModal('startModal');
+                loadStatus();
+            } catch (error) {
+                alert('Error starting trading: ' + error.message);
+            }
+        }
+
+        // Stop trading
+        async function stopTrading() {
+            if (!confirm('Stop trading?')) return;
+
+            try {
+                const response = await fetch('/api/stop', { method: 'POST' });
+                const data = await response.json();
+                alert(data.message);
+                loadStatus();
+            } catch (error) {
+                alert('Error stopping trading: ' + error.message);
+            }
+        }
+
+        // Deposit
+        async function deposit() {
+            const amount = parseFloat(document.getElementById('depositAmount').value);
+
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/transfer', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount })
+                });
+                const data = await response.json();
+                alert(data.message);
+                closeModal('depositModal');
+                loadStatus();
+            } catch (error) {
+                alert('Error transferring: ' + error.message);
+            }
+        }
+
+        // Withdraw
+        async function withdraw() {
+            const amount = parseFloat(document.getElementById('withdrawAmount').value);
+            const destination = document.getElementById('withdrawAddress').value;
+
+            if (!amount || amount <= 0) {
+                alert('Please enter a valid amount');
+                return;
+            }
+
+            if (!destination) {
+                alert('Please enter destination address');
+                return;
+            }
+
+            if (!confirm(`Withdraw $${amount.toFixed(2)} to ${destination}?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch('/api/withdraw', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ amount, destination })
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    alert('Withdrawal successful!');
+                    closeModal('withdrawModal');
+                    loadStatus();
+                } else {
+                    alert('Withdrawal failed: ' + data.error);
+                }
+            } catch (error) {
+                alert('Error withdrawing: ' + error.message);
+            }
+        }
+
+        // Copy address
+        function copyAddress() {
+            const address = document.getElementById('walletAddress').textContent;
+            navigator.clipboard.writeText(address);
+            alert('Address copied to clipboard!');
+        }
+
+        // Modal functions
+        function showStartModal() {
+            document.getElementById('startModal').classList.add('active');
+        }
+
+        function showDepositModal() {
+            document.getElementById('depositModal').classList.add('active');
+        }
+
+        function showWithdrawModal() {
+            document.getElementById('withdrawModal').classList.add('active');
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('active');
+        }
+    </script>
+</body>
+
+</html>

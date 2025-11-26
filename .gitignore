@@ -1,0 +1,10 @@
+wallet.json.enc
+encryption_key.bin
+.env
+*.key
+*.pem
+__pycache__/
+*.pyc
+venv/
+logs/
+.DS_Store

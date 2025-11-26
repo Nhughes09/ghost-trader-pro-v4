@@ -1,0 +1,1 @@
+cd /Users/nicholashughes/NEWGROKCRYPTOBOT && python3 start_trader.py
